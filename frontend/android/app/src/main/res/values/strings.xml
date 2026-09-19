@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Legal Metrology Scan</string>
+    <string name="title_activity_main">Legal Metrology Scan</string>
+    <string name="package_name">in.gov.consumeraffairs.lmpc</string>
+    <string name="custom_url_scheme">in.gov.consumeraffairs.lmpc</string>
+</resources>
