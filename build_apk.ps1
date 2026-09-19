@@ -30,6 +30,12 @@ if ($LASTEXITCODE -ne 0) {
 Write-Host "`n[3/4] Compiling Native Android APK with Gradle..." -ForegroundColor Yellow
 Set-Location $AndroidDir
 
+$JavaVersion = java -version 2>&1 | Out-String
+if ($JavaVersion -match '1\.8') {
+    Write-Host "[NOTE] Current Java runtime is Java 8. Android Gradle Plugin requires JDK 17 or higher." -ForegroundColor Yellow
+    Write-Host "Set JAVA_HOME to JDK 17/21 or open '$AndroidDir' in Android Studio to build the final APK binary." -ForegroundColor Yellow
+}
+
 if (Test-Path ".\gradlew.bat") {
     .\gradlew.bat assembleDebug
 } else {
