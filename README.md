@@ -1,116 +1,33 @@
-# ⚖️ Legal Metrology Packaged Commodities (PCR 2011) Compliance System (`lmpcscan`)
+# LMPC Scan
 
-An automated, AI-assisted compliance checking platform built for the **Department of Consumer Affairs, Government of India**. Automatically inspects packaging images, extracts mandatory statutory declarations, verifies Legal Metrology Act 2009 & PCR 2011 rules, calculates PDP surface area font height thresholds, and generates official legal notice PDF certificates. Comes with native Android APK app build integration (`@capacitor/android`).
+A web prototype for reviewing declarations on packaged goods. Upload a label or explore a sample to see how fields such as net quantity, retail price and manufacturer details affect the results. The dashboard tracks inspections and the backend generates PDF reports.
 
----
+## Run locally
 
-## 🏗️ Production Architecture & Tech Stack
+Use Python 3.11 and Node.js 22.12 or newer. In a fresh Python virtual environment, start the API from the repository root.
 
-```
-                     ┌──────────────────────────────────────────────┐
-                     │          Cloudflare DNS & Security           │
-                     └──────────────────────┬───────────────────────┘
-                                            │
-                                            ▼
-                     ┌──────────────────────────────────────────────┐
-                     │           Vercel Edge Platform               │
-                     │          (React 18 + Tailwind CSS)           │
-                     └──────┬───────────────┬───────────────┬───────┘
-                            │               │               │
-                            ▼               ▼               ▼
-                  ┌──────────────────┐ ┌─────────┐ ┌─────────────────┐
-                  │ Supabase DB &    │ │ Clerk   │ │ PostHog Analytics│
-                  │ Cloud Storage    │ │ Auth    │ │ & Sentry Monitoring
-                  └──────────────────┘ └─────────┘ └─────────────────┘
-```
-
-| Component | Provider | Configuration Key / Resource |
-| :--- | :--- | :--- |
-| **Database & Cloud Storage** | **Supabase** | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, Table: `products`, Bucket: `packaging-labels` |
-| **Authentication & RBAC** | **Clerk** | `VITE_CLERK_PUBLISHABLE_KEY` |
-| **Web Hosting & Edge API** | **Vercel** | Git Integration with automatic deployments |
-| **Version Control** | **GitHub** | Repository CI/CD sync |
-| **DNS & Custom Domain** | **Cloudflare** | CNAME record mapping to Vercel Edge DNS |
-| **Product Telemetry** | **PostHog** | `VITE_POSTHOG_KEY`, `VITE_POSTHOG_HOST` |
-| **Error & Exception Tracking** | **Sentry** | `VITE_SENTRY_DSN` |
-
----
-
-## 🚀 Quick Setup & Deployment Guide
-
-### 1. Database Setup (Supabase)
-1. Create a project at [supabase.com](https://supabase.com).
-2. Go to **SQL Editor** in Supabase Dashboard.
-3. Paste and execute the contents of [`supabase/schema.sql`](./supabase/schema.sql).
-4. Copy your **Project URL** and **anon public API key** from Project Settings -> API.
-
-### 2. Authentication Setup (Clerk)
-1. Create an application at [clerk.com](https://clerk.com).
-2. Copy your **Publishable Key** (`pk_test_...`).
-3. Set user permissions & metadata roles (`Inspector`, `Nodal Officer`, `Admin`).
-
-### 3. Analytics & Error Tracking (PostHog & Sentry)
-1. **PostHog**: Get your Project API Key from [app.posthog.com](https://app.posthog.com).
-2. **Sentry**: Create a React project on [sentry.io](https://sentry.io) and copy your DSN URL.
-
-### 4. Local Development
-
-#### Backend (FastAPI):
-```powershell
+```sh
 cd backend
-.\venv\Scripts\activate
+python -m pip install fastapi uvicorn python-multipart "pydantic>=2" pillow reportlab pytest
 python -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
-#### Frontend (Vite React):
-```powershell
+Open a second terminal at the repository root.
+
+```sh
 cd frontend
 npm install
 npm run dev
 ```
 
----
+Visit [localhost:3000](http://localhost:3000). Vite forwards API and static file requests to FastAPI. The [storage layer](backend/database.py) uses SQLite.
 
-## 📦 Deploying to GitHub & Vercel
+## Understanding results
 
-```powershell
-# Initialize git repository
-git init
-git add .
-git commit -m "Initial commit: Legal Metrology Compliance System"
+Sample scans use predefined declarations. For Gemini analysis, install `google-genai` in the backend environment and set `GEMINI_API_KEY` before starting the API. Images may then be sent to Google for processing. Use non-sensitive test data.
 
-# Push to GitHub
-git remote add origin https://github.com/YOUR_USERNAME/legal-metrology-compliance.git
-git branch -M main
-git push -u origin main
-```
+When the key is missing or the service fails, the [image analyzer](backend/ai_engine.py) falls back to heuristics. Check each extracted field against the label. The report demonstrates the implemented rules and cannot certify legal compliance.
 
-1. Log into **Vercel** and click **"Add New Project"**.
-2. Import your GitHub repository `legal-metrology-compliance`.
-3. Add the environment variables from [`frontend/.env.example`](./frontend/.env.example) under Project Settings -> Environment Variables:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
-   - `VITE_CLERK_PUBLISHABLE_KEY`
-   - `VITE_POSTHOG_KEY`
-   - `VITE_SENTRY_DSN`
-4. Click **Deploy**.
+## Test the rules
 
----
-
-## 🌐 Custom Domain Setup (Cloudflare DNS)
-
-1. Log into your **Cloudflare Dashboard**.
-2. Select your domain (`metrology-compliance.in`).
-3. Go to **DNS Rules** -> **Add Record**:
-   - **Type**: `CNAME`
-   - **Name**: `@` or `app`
-   - **Target**: `cname.vercel-dns.com`
-   - **Proxy Status**: Proxied (Orange Cloud) for SSL & DDoS mitigation.
-
----
-
-## 📄 License & Regulatory Standards
-Complies with:
-* **Legal Metrology Act, 2009** (Sections 18, 24, 36)
-* **Legal Metrology (Packaged Commodities) Rules, 2011** (Rules 6, 7, 8, 9, 32 & Schedule II)
->>>>>>> 1ff337c (Initial commit: Legal Metrology (PCR 2011) Compliance System with Android APK & Web App)
+From `backend/`, run `python -m pytest tests/test_rules_engine.py`. Compare the [test cases](backend/tests/test_rules_engine.py) with the [rule definitions](backend/rules_engine.py) to see which declarations the app evaluates.
